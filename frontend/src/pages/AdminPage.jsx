@@ -23,6 +23,8 @@ const AdminPage = () => {
   cust.name.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
   cust.phone.includes(customerSearchTerm)
 ) : [];
+//State tìm kiếm nhân viên
+  const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
 
   // --- STATE QUẢN LÝ SẢN PHẨM (THÊM / SỬA) ---
   const [showProductForm, setShowProductForm] = useState(false);
@@ -943,60 +945,83 @@ const handleImageChange = (e) => {
             )}
 
           {/* 5. QUẢN LÝ NHÂN VIÊN */}
-          {activeTab === 'employees' && (
-            <table className="employee-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Họ và Tên</th>
-                  <th>Email</th>
-                  <th>Số Điện Thoại</th>
-                  <th>Chức Vụ</th>
-                  <th>Thao Tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {employees.length > 0 ? (
-                  employees.map((emp, index) => (
-                    <tr key={emp.id}>
-                      <td><strong>{index + 1}</strong></td>
-                      <td><strong>{emp.name}</strong></td>
-                      <td>{emp.email}</td>
-                      <td>{emp.phone || 'Chưa cập nhật'}</td>
-                      <td>
-                        <span className="order-count-badge" style={{ background: '#e0f2fe', color: '#0369a1' }}>
-                          {emp.role || 'Nhân viên'}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <button
-                            className="action-btn"
-                            style={{ backgroundColor: '#2563eb', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer' }}
-                            onClick={() => handleOpenEditEmployee(emp)}
-                          >
-                            Sửa
-                          </button>
+                {activeTab === 'employees' && (
+                  <div>
+                    {/* Ô tìm kiếm nhân viên */}
+                    <div style={{ marginBottom: '15px' }}>
+                      <input
+                        type="text"
+                        placeholder="Nhập tên hoặc email nhân viên cần tìm..."
+                        value={employeeSearchTerm}
+                        onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                        style={{ 
+                          padding: '8px 12px', 
+                          width: '320px', 
+                          borderRadius: '6px', 
+                          border: '1px solid #cbd5e1',
+                          outline: 'none'
+                        }}
+                      />
+                    </div>
+                    <table className="employee-table">
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>Họ và Tên</th>
+                          <th>Email</th>
+                          <th>Số Điện Thoại</th>
+                          <th>Chức Vụ</th>
+                          <th>Thao Tác</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {employees.filter(emp => 
+                          emp.name.toLowerCase().includes((employeeSearchTerm || '').toLowerCase()) ||
+                          emp.email.toLowerCase().includes((employeeSearchTerm || '').toLowerCase())
+                        ).length > 0 ? (
+                          employees.filter(emp => 
+                            emp.name.toLowerCase().includes((employeeSearchTerm || '').toLowerCase()) ||
+                            emp.email.toLowerCase().includes((employeeSearchTerm || '').toLowerCase())
+                          ).map((emp, index) => (
+                            <tr key={emp.id}>
+                              <td><strong>{index + 1}</strong></td>
+                              <td><strong>{emp.name}</strong></td>
+                              <td>{emp.email}</td>
+                              <td>{emp.phone || 'Chưa cập nhật'}</td>
+                              <td>
+                                <span className="order-count-badge" style={{ background: '#e0f2fe', color: '#0369a1' }}>
+                                  {emp.role || 'Nhân viên'}
+                                </span>
+                              </td>
+                              <td>
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                  <button
+                                    className="action-btn"
+                                    style={{ backgroundColor: '#2563eb', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer' }}
+                                    onClick={() => handleOpenEditEmployee(emp)}
+                                  >
+                                    Sửa
+                                  </button>
 
-                          {/* Nút Xóa / Khóa có sẵn */}
-                          <button
-                            className="action-btn btn-danger"
-                            onClick={() => handleDeleteEmployee(emp.id, emp.name)}
-                          >
-                            Xóa / Khóa
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="6" style={{ textAlign: 'center', color: '#64748b' }}>Chưa có tài khoản nhân viên nào.</td>
-                  </tr>
+                                  <button
+                                    className="action-btn btn-danger"
+                                    onClick={() => handleDeleteEmployee(emp.id, emp.name)}
+                                  >
+                                    Xóa
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan="6" style={{ textAlign: 'center', color: '#64748b' }}>Không tìm thấy nhân viên phù hợp.</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
-              </tbody>
-            </table>
-          )}
            {/* 6. LỊCH SỬ XUẤT - NHẬP KHO */}
           {activeTab === 'inventory-logs' && (
           <div className="table-container">

@@ -103,8 +103,8 @@ router.put('/products/:id', async (req, res) => {
 router.get('/orders', async (req, res) => {
   try {
     const [rows] = await db.query(`
-      SELECT 
-        o.id, 
+      SELECT
+        o.id,
         u.full_name AS customer, 
         u.phone, 
         u.email, 

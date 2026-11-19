@@ -207,7 +207,7 @@ export default function ShopPage() {
     setShowOrderHistory(true);
   };
   // --- HÀM GỬI ĐÁNH GIÁ SẢN PHẨM ---
-const handleSendReview = async (e) => {
+  const handleSendReview = async (e) => {
   e.preventDefault();
   
   // Đảm bảo luôn lấy được user_id chuẩn hoặc ID mặc định
@@ -554,69 +554,83 @@ useEffect(() => {
         ))}
       </div>
      {/* Grid sản phẩm */}
-      <main className="shop-main">
-        <h3>
-          {searchTerm ? `Kết quả tìm kiếm cho "${searchTerm}" (${filteredProducts.length})` : `Danh Sách Sản Phẩm (${filteredProducts.length})`}
-        </h3>
-        {filteredProducts.length > 0 ? (
-          <div className="product-grid">
-            {filteredProducts.map((item) => {
-              const localProduct = PRODUCTS.find(p =>
-                p.name.trim().toLowerCase() === item.name.trim().toLowerCase()
-              );
-              const itemVariants = (item.variants && item.variants.length > 0)
-                ? item.variants
-                : (localProduct?.variants || []);
-              const defaultImg =
-                item.image ||
-                (item.variants && item.variants.length > 0 && item.variants[0].image) ||
-                localProduct?.image ||
-                'https://via.placeholder.com/200';
-              const formattedPrice = item.price
-                ? Number(item.price).toLocaleString('vi-VN') + 'đ'
-                : (localProduct?.price || '0đ');
+<main className="shop-main">
+  <h3>
+    {searchTerm ? `Kết quả tìm kiếm cho "${searchTerm}" (${filteredProducts.length})` : `Danh Sách Sản Phẩm (${filteredProducts.length})`}
+  </h3>
+  {filteredProducts.length > 0 ? (
+    <div className="product-grid">
+      {filteredProducts.map((item) => {
+        const localProduct = PRODUCTS.find(p =>
+          p.name.trim().toLowerCase() === item.name.trim().toLowerCase()
+        );
+        const itemVariants = (item.variants && item.variants.length > 0)
+          ? item.variants
+          : (localProduct?.variants || []);
+        const defaultImg =
+          item.image ||
+          (item.variants && item.variants.length > 0 && item.variants[0].image) ||
+          localProduct?.image ||
+          'https://via.placeholder.com/200';
+        const formattedPrice = item.price
+          ? Number(item.price).toLocaleString('vi-VN') + 'đ'
+          : (localProduct?.price || '0đ');
+        return (
+          <div
+            key={item.id}
+            className="product-card"
+            onClick={() => handleOpenModal({
+              ...localProduct,
+              ...item,
+              price: formattedPrice,
+              variants: itemVariants
+            })}
+          >
+            {item.badge === 'hot' && (
+              <span className="product-badge hot">🔥 HOT</span>
+            )}
+            {item.badge === 'new' && (
+              <span className="product-badge new">✨ MỚI</span>
+            )}
+            <img src={defaultImg} alt={item.name} onError={(e) => { e.target.src = 'https://via.placeholder.com/200'; }} />
+            <h4>{item.name}</h4>
+
+            {/* ⭐ Hiển thị số sao ngẫu nhiên theo ID sản phẩm và căn giữa cân đối */}
+            {(() => {
+              const seed = Number(item.id) || 1;
+              const randomRating = (4.3 + (seed % 8) * 0.1).toFixed(1);
+              const randomCount = 5 + (seed * 3) % 41;
               return (
-                <div
-                  key={item.id}
-                  className="product-card"
-                  onClick={() => handleOpenModal({
-                    ...localProduct,
-                    ...item,
-                    price: formattedPrice,
-                    variants: itemVariants
-                  })}
-                >
-                  {item.badge === 'hot' && (
-                    <span className="product-badge hot">🔥 HOT</span>
-                  )}
-                  {item.badge === 'new' && (
-                    <span className="product-badge new">✨ MỚI</span>
-                  )}
-                  <img src={defaultImg} alt={item.name} onError={(e) => { e.target.src = 'https://via.placeholder.com/200'; }} />
-                  <h4>{item.name}</h4>
-                  <p className="price">{formattedPrice}</p>
-                  {itemVariants.length > 0 && (
-                    <span className="color-count-tag">{itemVariants.length} màu sắc</span>
-                  )}
-                  <button
-                    className="add-cart-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleAddToCart({ ...item, price: formattedPrice });
-                    }}
-                  >
-                    + Thêm Vào Giỏ
-                  </button>
+                <div style={{ fontSize: '13px', color: '#f59e0b', margin: '6px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+                  <span>⭐ {randomRating}</span>
+                  <span style={{ color: '#94a3b8', fontSize: '12px' }}>({randomCount} đánh giá)</span>
                 </div>
               );
-            })}
+            })()}
+
+            <p className="price">{formattedPrice}</p>
+            {itemVariants.length > 0 && (
+              <span className="color-count-tag">{itemVariants.length} màu sắc</span>
+            )}
+            <button
+              className="add-cart-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleAddToCart({ ...item, price: formattedPrice });
+              }}
+            >
+              + Thêm Vào Giỏ
+            </button>
           </div>
-        ) : (
-          <p style={{ textAlign: 'center', marginTop: '30px', color: '#64748b' }}>
-            Không tìm thấy sản phẩm nào phù hợp.
-          </p>
-        )}
-      </main>
+        );
+      })}
+    </div>
+  ) : (
+    <p style={{ textAlign: 'center', marginTop: '30px', color: '#64748b' }}>
+      Không tìm thấy sản phẩm nào phù hợp.
+    </p>
+  )}
+</main>
       {/* Modal Chi Tiết Sản Phẩm */}
       {selectedProduct && selectedVariant && (
         <div className="modal-overlay" onClick={() => setSelectedProduct(null)}>

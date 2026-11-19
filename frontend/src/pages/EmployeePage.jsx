@@ -143,10 +143,7 @@ const EmployeePage = () => {
   };
   // --- HÀM THAO TÁC SẢN PHẨM ---
   const handleDeleteProduct = (productId, productName) => {
-    if (window.confirm(`Bạn có chắc muốn xóa sản phẩm "${productName}"?`)) {
-      if (!Array.isArray(products)) return;
-      setProducts(products.filter((prod) => prod.id !== productId));
-    }
+    alert(`🚫 Nhân viên không có quyền xóa sản phẩm. Vui lòng liên hệ Quản lý!`);
   };
   // --- HÀM THAO TÁC KHÁCH HÀNG ---
   const handleDeleteCustomer = (customerId, customerName) => {
