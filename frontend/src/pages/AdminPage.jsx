@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import './AdminPage.css';
 
 const AdminPage = () => {
@@ -166,7 +166,67 @@ const deliveredOrdersCount = Array.isArray(orders)
 const totalProductsCount = Array.isArray(products) ? products.length : 0;
 const totalEmployeesCount = Array.isArray(employees) ? employees.length : 0;
 
-  // --- HÀM THAO TÁC ĐƠN HÀNG ---
+
+const [fromDate, setFromDate] = useState(''); // 'YYYY-MM-DD'
+const [toDate, setToDate] = useState('');   // 'YYYY-MM-DD'
+
+const isInvalidDateRange = Boolean(fromDate && toDate && fromDate > toDate);
+
+const revenueSeries = useMemo(() => {
+  if (!Array.isArray(orders) || isInvalidDateRange) return [];
+
+  const isFilteringByDate = Boolean(fromDate || toDate);
+  const grouped = new Map();
+
+  orders
+    .filter((order) => order.status === 'Đã giao')
+    .forEach((order) => {
+      const rawDate = order.created_at || order.createdAt;
+      if (!rawDate) return;
+
+      const dateObj = new Date(rawDate);
+      if (Number.isNaN(dateObj.getTime())) return;
+
+      const yyyy = dateObj.getFullYear();
+      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      const dayKey = `${yyyy}-${mm}-${dd}`;
+
+      if (fromDate && dayKey < fromDate) return;
+      if (toDate && dayKey > toDate) return;
+
+      // Chưa chọn ngày -> gom theo tháng cho gọn; đã chọn ngày -> hiện chi tiết từng ngày
+      const label = isFilteringByDate ? dayKey : `${yyyy}-${mm}`;
+
+      const rawAmount = order.totalAmount ?? order.total_amount ?? order.totalPrice ?? order.total ?? 0;
+      const amount = Number(rawAmount) || 0;
+
+      const current = grouped.get(label) || { label, orderCount: 0, revenue: 0 };
+      current.orderCount += 1;
+      current.revenue += amount;
+      grouped.set(label, current);
+    });
+
+  return Array.from(grouped.values()).sort((a, b) => a.label.localeCompare(b.label));
+}, [orders, fromDate, toDate, isInvalidDateRange]);
+
+const filteredSummary = useMemo(() => {
+  if (isInvalidDateRange) return { orders: 0, revenue: 0 };
+
+  return revenueSeries.reduce(
+    (acc, item) => {
+      acc.orders += item.orderCount;
+      acc.revenue += item.revenue;
+      return acc;
+    },
+    { orders: 0, revenue: 0 }
+  );
+}, [revenueSeries, isInvalidDateRange]);
+
+const maxRevenue = useMemo(
+  () => revenueSeries.reduce((max, item) => Math.max(max, item.revenue), 0),
+  [revenueSeries]
+);
   const handleStatusChange = async (orderId, newStatus) => {
     if (!Array.isArray(orders)) return;
 
@@ -471,44 +531,191 @@ const handleImageChange = (e) => {
         </header>
 
         {/* 1. TAB BÁO CÁO THỐNG KÊ RIÊNG BIỆT */}
-        {activeTab === 'dashboard' && (
-          <div className="analytics-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', marginTop: '10px' }}>
-            <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #16a34a' }}>
-              <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>💵 TỔNG DOANH THU</span>
-              <h2 style={{ margin: '10px 0 0', color: '#16a34a', fontSize: '24px' }}>
-                {totalRevenue.toLocaleString('vi-VN')}đ
-              </h2>
-            </div>
+{activeTab === 'dashboard' && (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', marginTop: '10px' }}>
+    <div
+      className="analytics-grid"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px' }}
+    >
+      <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #16a34a' }}>
+        <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>💵 TỔNG DOANH THU</span>
+        <h2 style={{ margin: '10px 0 0', color: '#16a34a', fontSize: '24px' }}>
+          {totalRevenue.toLocaleString('vi-VN')}đ
+        </h2>
+      </div>
 
-            <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #2563eb' }}>
-              <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>📋 TỔNG ĐƠN HÀNG</span>
-              <h2 style={{ margin: '10px 0 0', color: '#2563eb', fontSize: '24px' }}>
-                {totalOrdersCount} <span style={{ fontSize: '14px', fontWeight: 'normal' }}>đơn</span>
-              </h2>
-            </div>
+      <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #2563eb' }}>
+        <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>📋 TỔNG ĐƠN HÀNG</span>
+        <h2 style={{ margin: '10px 0 0', color: '#2563eb', fontSize: '24px' }}>
+          {totalOrdersCount} <span style={{ fontSize: '14px', fontWeight: 'normal' }}>đơn</span>
+        </h2>
+      </div>
 
-            <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #059669' }}>
-              <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>✅ ĐƠN ĐÃ GIAO</span>
-              <h2 style={{ margin: '10px 0 0', color: '#059669', fontSize: '24px' }}>
-                {deliveredOrdersCount} <span style={{ fontSize: '14px', fontWeight: 'normal' }}>đơn</span>
-              </h2>
-            </div>
+      <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #059669' }}>
+        <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>✅ ĐƠN ĐÃ GIAO</span>
+        <h2 style={{ margin: '10px 0 0', color: '#059669', fontSize: '24px' }}>
+          {deliveredOrdersCount} <span style={{ fontSize: '14px', fontWeight: 'normal' }}>đơn</span>
+        </h2>
+      </div>
 
-            <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #ea580c' }}>
-              <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>📦 SẢN PHẨM KHO</span>
-              <h2 style={{ margin: '10px 0 0', color: '#ea580c', fontSize: '24px' }}>
-                {totalProductsCount} <span style={{ fontSize: '14px', fontWeight: 'normal' }}>mẫu</span>
-              </h2>
-            </div>
+      <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #ea580c' }}>
+        <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>📦 SẢN PHẨM KHO</span>
+        <h2 style={{ margin: '10px 0 0', color: '#ea580c', fontSize: '24px' }}>
+          {totalProductsCount} <span style={{ fontSize: '14px', fontWeight: 'normal' }}>mẫu</span>
+        </h2>
+      </div>
 
-            <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #9333ea' }}>
-              <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>👔 NHÂN VIÊN</span>
-              <h2 style={{ margin: '10px 0 0', color: '#9333ea', fontSize: '24px' }}>
-                {totalEmployeesCount} <span style={{ fontSize: '14px', fontWeight: 'normal' }}>người</span>
-              </h2>
-            </div>
+      <div className="analytics-card" style={{ background: '#ffffff', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderLeft: '5px solid #9333ea' }}>
+        <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>👔 NHÂN VIÊN</span>
+        <h2 style={{ margin: '10px 0 0', color: '#9333ea', fontSize: '24px' }}>
+          {totalEmployeesCount} <span style={{ fontSize: '14px', fontWeight: 'normal' }}>người</span>
+        </h2>
+      </div>
+    </div>
+
+    {/* Khối doanh thu theo ngày / tháng ngay bên dưới */}
+    <div
+      style={{
+        background: '#ffffff',
+        padding: '20px',
+        borderRadius: '12px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
+          marginBottom: '16px',
+        }}
+      >
+        <h3 style={{ margin: 0, fontSize: '18px', color: '#0f172a' }}>
+          📈 Thống kê doanh thu {fromDate || toDate ? '(Chi tiết theo ngày)' : '(Theo tháng)'}
+        </h3>
+
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+          <label style={{ fontSize: '13px', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            Từ:
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              style={{ padding: '5px 8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+            />
+          </label>
+
+          <label style={{ fontSize: '13px', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            Đến:
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              style={{ padding: '5px 8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+            />
+          </label>
+
+          {(fromDate || toDate) && (
+            <button
+              type="button"
+              onClick={() => {
+                setFromDate('');
+                setToDate('');
+              }}
+              style={{
+                padding: '6px 10px',
+                borderRadius: '8px',
+                border: '1px solid #fca5a5',
+                background: '#fef2f2',
+                color: '#dc2626',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Xóa lọc
+            </button>
+          )}
+        </div>
+      </div>
+
+      {isInvalidDateRange ? (
+        <div
+          style={{
+            marginBottom: '12px',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#dc2626',
+            fontSize: '14px',
+            fontWeight: 600,
+          }}
+        >
+          ⚠️ Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.
+        </div>
+      ) : (
+        (fromDate || toDate) && (
+          <div
+            style={{
+              marginBottom: '12px',
+              padding: '10px 14px',
+              borderRadius: '8px',
+              background: '#f0fdf4',
+              color: '#166534',
+              fontSize: '14px',
+              fontWeight: 500,
+            }}
+          >
+            Khoảng lọc đã giao: <strong>{filteredSummary.orders} đơn</strong> — Doanh thu:{' '}
+            <strong>{filteredSummary.revenue.toLocaleString('vi-VN')}đ</strong>
           </div>
-        )}
+        )
+      )}
+
+      {revenueSeries.length === 0 ? (
+        <p style={{ margin: 0, color: '#64748b' }}>Không có dữ liệu đơn đã giao trong khoảng thời gian này.</p>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '320px', overflowY: 'auto' }}>
+          {revenueSeries.map((row) => {
+            const widthPercent = maxRevenue > 0 ? Math.max(4, Math.round((row.revenue / maxRevenue) * 100)) : 0;
+            return (
+              <div
+                key={row.label}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '120px 1fr 90px 150px',
+                  alignItems: 'center',
+                  gap: '12px',
+                }}
+              >
+                <strong style={{ color: '#334155', fontSize: '14px' }}>{row.label}</strong>
+                <div style={{ background: '#f1f5f9', borderRadius: '999px', height: '12px', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      width: `${widthPercent}%`,
+                      background: '#16a34a',
+                      height: '100%',
+                      borderRadius: '999px',
+                    }}
+                  />
+                </div>
+                <span style={{ color: '#64748b', fontSize: '13px', textAlign: 'right' }}>
+                  {row.orderCount} đơn
+                </span>
+                <strong style={{ color: '#16a34a', fontSize: '14px', textAlign: 'right' }}>
+                  {row.revenue.toLocaleString('vi-VN')}đ
+                </strong>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  </div>
+)}
 
         {/* FORM THÊM / SỬA SẢN PHẨM */}
         {showProductForm && activeTab === 'products' && (

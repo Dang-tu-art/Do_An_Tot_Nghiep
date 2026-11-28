@@ -553,7 +553,7 @@ useEffect(() => {
           </button>
         ))}
       </div>
-     {/* Grid sản phẩm */}
+    {/* Grid sản phẩm */}
 <main className="shop-main">
   <h3>
     {searchTerm ? `Kết quả tìm kiếm cho "${searchTerm}" (${filteredProducts.length})` : `Danh Sách Sản Phẩm (${filteredProducts.length})`}
@@ -575,6 +575,12 @@ useEffect(() => {
         const formattedPrice = item.price
           ? Number(item.price).toLocaleString('vi-VN') + 'đ'
           : (localProduct?.price || '0đ');
+
+        const isOutOfStock =
+          item.stock !== undefined &&
+          item.stock !== null &&
+          Number(item.stock) <= 0;
+
         return (
           <div
             key={item.id}
@@ -614,12 +620,18 @@ useEffect(() => {
             )}
             <button
               className="add-cart-btn"
+              disabled={isOutOfStock}
+              style={isOutOfStock ? { backgroundColor: '#94a3b8', cursor: 'not-allowed' } : {}}
               onClick={(e) => {
                 e.stopPropagation();
+                if (isOutOfStock) {
+                  alert(`Sản phẩm "${item.name}" hiện đã hết hàng!`);
+                  return;
+                }
                 handleAddToCart({ ...item, price: formattedPrice });
               }}
             >
-              + Thêm Vào Giỏ
+              {isOutOfStock ? 'Hết hàng' : '+ Thêm Vào Giỏ'}
             </button>
           </div>
         );
@@ -631,104 +643,69 @@ useEffect(() => {
     </p>
   )}
 </main>
-      {/* Modal Chi Tiết Sản Phẩm */}
-      {selectedProduct && selectedVariant && (
-        <div className="modal-overlay" onClick={() => setSelectedProduct(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="close-btn" onClick={() => setSelectedProduct(null)}>✕</button>
-            <div className="modal-body">
-              <div className="modal-img-container">
-                <img src={selectedVariant.image} alt={selectedVariant.color} className="modal-img" />
-              </div>
-              <div className="modal-info">
-                <span className="badge">{selectedProduct.category}</span>
-                <h2>{selectedProduct.name}</h2>
-                <p className="modal-price">{selectedProduct.price}</p>
-                {selectedProduct.variants && selectedProduct.variants.length > 0 && (
-                  <div className="color-selector">
-                    <h4>Màu sắc đã chọn: <strong>{selectedVariant.color}</strong></h4>
-                    <div className="color-options">
-                      {selectedProduct.variants.map((v) => (
-                        <button
-                          key={v.color}
-                          className={`color-btn ${selectedVariant.color === v.color ? 'selected' : ''}`}
-                          onClick={() => setSelectedVariant(v)}
-                        >
-                          {v.color}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div className="specs-box">
-                  <h4>Thông số kỹ thuật:</h4>
-                  <p>{selectedProduct.specs}</p>
-                </div>
-                <div className="modal-actions">
-                  <button
-                    className="buy-now-btn"
-                    onClick={() => {
-                      handleAddToCart(selectedProduct, selectedVariant);
-                      setSelectedProduct(null);
-                    }}
-                  >
-                    🛒 Thêm Vào Giỏ (Màu {selectedVariant.color})
-                  </button>
-                </div>
-              </div>
-            </div>
+
+{/* Modal Chi Tiết Sản Phẩm */}
+{selectedProduct && selectedVariant && (() => {
+  const isModalOutOfStock =
+    selectedProduct.stock !== undefined &&
+    selectedProduct.stock !== null &&
+    Number(selectedProduct.stock) <= 0;
+
+  return (
+    <div className="modal-overlay" onClick={() => setSelectedProduct(null)}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <button className="close-btn" onClick={() => setSelectedProduct(null)}>✕</button>
+        <div className="modal-body">
+          <div className="modal-img-container">
+            <img src={selectedVariant.image} alt={selectedVariant.color} className="modal-img" />
           </div>
-        </div>
-      )}
-      {/* GIỎ HÀNG MINI */}
-      {isCartOpen && (
-        <div className="mini-cart-overlay" onClick={() => setIsCartOpen(false)}>
-          <div className="mini-cart-box" onClick={(e) => e.stopPropagation()}>
-            <div className="mini-cart-header">
-              <h4>🛒 Giỏ hàng của bạn ({totalCartCount})</h4>
-              <button className="mini-close-btn" onClick={() => setIsCartOpen(false)}>✕</button>
-            </div>
-            {cart.length === 0 ? (
-              <p className="mini-empty-text">Chưa có sản phẩm nào trong giỏ.</p>
-            ) : (
-              <>
-                <div className="mini-cart-list">
-                  {cart.map((item) => {
-                    const priceNumber = typeof item.price === 'string'
-                      ? Number(item.price.replace(/[^0-9]/g, ''))
-                      : Number(item.price || 0);
-                    return (
-                      <div key={`${item.id}-${item.color}`} className="mini-cart-item">
-                        <img src={item.image} alt={item.name} className="mini-item-img" />
-                        <div className="mini-item-details">
-                          <span className="mini-item-name">{item.name}</span>
-                          <span className="mini-item-color">Màu: {item.color}</span>
-                          <span className="mini-item-price">{priceNumber.toLocaleString('vi-VN')}đ</span>
-                        </div>
-                        <div className="mini-item-qty">
-                          <button onClick={() => updateQuantity(item.id, item.color, -1)}>-</button>
-                          <span>{item.quantity}</span>
-                          <button onClick={() => updateQuantity(item.id, item.color, 1)}>+</button>
-                        </div>
-                        <button className="mini-remove-btn" onClick={() => removeFromCart(item.id, item.color)}>✕</button>
-                      </div>
-                    );
-                  })}
+          <div className="modal-info">
+            <span className="badge">{selectedProduct.category}</span>
+            <h2>{selectedProduct.name}</h2>
+            <p className="modal-price">{selectedProduct.price}</p>
+            {selectedProduct.variants && selectedProduct.variants.length > 0 && (
+              <div className="color-selector">
+                <h4>Màu sắc đã chọn: <strong>{selectedVariant.color}</strong></h4>
+                <div className="color-options">
+                  {selectedProduct.variants.map((v) => (
+                    <button
+                      key={v.color}
+                      className={`color-btn ${selectedVariant.color === v.color ? 'selected' : ''}`}
+                      onClick={() => setSelectedVariant(v)}
+                    >
+                      {v.color}
+                    </button>
+                  ))}
                 </div>
-                <div className="mini-cart-footer">
-                  <div className="mini-total-line">
-                    <span>Tổng tiền:</span>
-                    <strong>{(Number(totalPrice) || 0).toLocaleString('vi-VN')}đ</strong>
-                  </div>
-                  <button className="mini-checkout-btn" onClick={handleOpenCheckout}>
-                    Đặt hàng
-                  </button>
-                </div>
-              </>
+              </div>
             )}
+            <div className="specs-box">
+              <h4>Thông số kỹ thuật:</h4>
+              <p>{selectedProduct.specs}</p>
+            </div>
+            <div className="modal-actions">
+              <button
+                className="buy-now-btn"
+                disabled={isModalOutOfStock}
+                style={isModalOutOfStock ? { backgroundColor: '#94a3b8', cursor: 'not-allowed' } : {}}
+                onClick={() => {
+                  if (isModalOutOfStock) {
+                    alert(`Sản phẩm "${selectedProduct.name}" hiện đã hết hàng!`);
+                    return;
+                  }
+                  handleAddToCart(selectedProduct, selectedVariant);
+                  setSelectedProduct(null);
+                }}
+              >
+                {isModalOutOfStock ? 'Sản phẩm đã hết hàng' : `🛒 Thêm Vào Giỏ (Màu ${selectedVariant.color})`}
+              </button>
+            </div>
           </div>
         </div>
-      )}
+      </div>
+    </div>
+  );
+})()}
       {/* MODAL ĐẶT HÀNG */}
       {isCheckoutOpen && (
         <div className="modal-overlay" onClick={() => setIsCheckoutOpen(false)}>
