@@ -12,11 +12,73 @@ const AdminPage = () => {
   const [employees, setEmployees] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [inventoryLogs, setInventoryLogs] = useState([]);
+  const [isOrderMenuOpen, setIsOrderMenuOpen] = useState(true);
+  const [orderStatusFilter, setOrderStatusFilter] = useState('Tất cả');
+  const [currentOrderPage, setCurrentOrderPage] = useState(1);
+  const ORDERS_PER_PAGE = 8;
 
   const [searchTerm, setSearchTerm] = useState('');
   const filteredProducts = Array.isArray(products) ? products.filter((prod) =>
   prod.name.toLowerCase().includes(searchTerm.toLowerCase())
 ) : [];
+// Lọc đơn hàng theo trạng thái chọn ở sidebar
+  const filteredOrders = Array.isArray(orders) ? orders.filter((order) => {
+    const status = order.status || '';
+    if (orderStatusFilter === 'Tất cả') return true;
+    if (orderStatusFilter === 'Đang xử lý') {
+      return status !== 'Đã giao' && status !== 'Đã hủy';
+    }
+    if (orderStatusFilter === 'Đã giao') {
+      return status === 'Đã giao';
+    }
+    if (orderStatusFilter === 'Đã hủy') {
+      return status === 'Đã hủy';
+    }
+    return status === orderStatusFilter;
+  }) : [];
+
+  const totalOrderPages = Math.max(1, Math.ceil(filteredOrders.length / ORDERS_PER_PAGE));
+  const paginatedOrders = filteredOrders.slice(
+    (currentOrderPage - 1) * ORDERS_PER_PAGE,
+    currentOrderPage * ORDERS_PER_PAGE
+  );
+
+  const now = new Date();
+  const todayStr = now.toISOString().slice(0, 10);
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+
+  const todayOrdersCount = Array.isArray(orders)
+    ? orders.filter((order) => {
+        const rawDate = order.created_at || order.createdAt || order.order_date;
+        if (!rawDate) return false;
+        const d = new Date(rawDate);
+        if (Number.isNaN(d.getTime())) return String(rawDate).slice(0, 10) === todayStr;
+        return (
+          d.getFullYear() === currentYear &&
+          d.getMonth() === currentMonth &&
+          d.getDate() === now.getDate()
+        );
+      }).length
+    : 0;
+
+  const defaultMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const [selectedOrderMonth, setSelectedOrderMonth] = useState(defaultMonthStr);
+  const [selYear, selMonth] = selectedOrderMonth.split('-').map(Number);
+
+  const monthOrdersCount = Array.isArray(orders)
+    ? orders.filter((order) => {
+        const rawDate = order.created_at || order.createdAt || order.order_date;
+        if (!rawDate) return false;
+        const d = new Date(rawDate);
+        if (Number.isNaN(d.getTime())) return false;
+        return d.getFullYear() === selYear && d.getMonth() + 1 === selMonth;
+      }).length
+    : 0;
+
+  const pendingOrdersCount = Array.isArray(orders)
+    ? orders.filter((order) => order.status !== 'Đã giao' && order.status !== 'Đã hủy').length
+    : 0;
 // State tìm kiếm khách hàng
   const [customerSearchTerm, setCustomerSearchTerm] = useState('');
   const filteredCustomers = Array.isArray(customers) ? customers.filter((cust) =>
@@ -60,7 +122,7 @@ const handleOpenEditEmployee = (emp) => {
     name: emp.name || '',
     email: emp.email || '',
     phone: emp.phone || '',
-    password: '', // Mật khẩu có thể để trống nếu không muốn đổi
+    password: '', //
     role: emp.role || 'EMPLOYEE'
   });
   setShowEditEmployeeForm(true);
@@ -458,13 +520,76 @@ const handleImageChange = (e) => {
         <h2>QUẢN LÝ</h2>
 
         <nav className="employee-nav">
+          <div className="sidebar-group">
+            <button
+              type="button"
+              className={activeTab === 'orders' ? 'active' : ''}
+              onClick={() => {
+                setActiveTab('orders');
+                setIsOrderMenuOpen((prev) => !prev);
+                setOrderStatusFilter('Tất cả');
+              }}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span>📋 Quản lý đơn hàng</span>
+              <span>{isOrderMenuOpen ? '⌄' : '›'}</span>
+            </button>
 
-          <button
-            className={activeTab === 'orders' ? 'active' : ''}
-            onClick={() => setActiveTab('orders')}
-          >
-            📋 Quản lý đơn hàng
-          </button>
+            {isOrderMenuOpen && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingLeft: '24px', marginTop: '4px' }}>
+                {[
+                  { label: 'Tất cả đơn hàng', value: 'Tất cả' },
+                  { label: 'Đơn hàng chờ xử lý', value: 'Đang xử lý' },
+                  { label: 'Đơn hàng hoàn thành', value: 'Đã giao' },
+                  { label: 'Đơn hàng hủy', value: 'Đã hủy' },
+                ].map((item) => {
+                  const isSelected = activeTab === 'orders' && orderStatusFilter === item.value;
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('orders');
+                        setOrderStatusFilter(item.value);
+                        if (typeof setCurrentOrderPage === 'function') {
+                          setCurrentOrderPage(1);
+                        }
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        background: 'transparent',
+                        border: 'none',
+                        padding: '7px 10px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        fontSize: '13.5px',
+                        color: isSelected ? '#ffffff' : '#cbd5e1',
+                        fontWeight: isSelected ? 600 : 400,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '7px',
+                          height: '7px',
+                          borderRadius: '50%',
+                          backgroundColor: isSelected ? '#3b82f6' : '#e2e8f0',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <button
             className={activeTab === 'products' ? 'active' : ''}
@@ -929,7 +1054,7 @@ const handleImageChange = (e) => {
               </div>
 
               <div>
-                <label>Mật Khẩu (Để trống nếu không đổi):</label>
+                <label>Mật Khẩu</label>
                 <input
                   type="password"
                   placeholder="******"
@@ -952,72 +1077,266 @@ const handleImageChange = (e) => {
         )}
         {/* TABLES CONTAINER */}
         <div className="table-wrapper">
-         {/* 1. QUẢN LÝ ĐƠN HÀNG */}
+       {/* 1. QUẢN LÝ ĐƠN HÀNG */}
           {activeTab === 'orders' && (
-            <table className="employee-table">
-              <thead>
-                <tr>
-                  <th>Mã Đơn</th>
-                  <th>Khách Hàng</th>
-                  <th>Sản phẩm</th>
-                  <th>SĐT</th>
-                  <th>Tổng Tiền</th>
-                  <th>Trạng Thái</th>
-                  <th>Thao Tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.length > 0 ? (
-                  orders.map((order, index) => (
-                    <tr key={order.id}>
-                      <td>
-                        <strong>
-                          {(() => {
-                            const rawId = order.id || order.order_code || 1;
-                            return `DH${String(rawId).padStart(5, '0')}`;
-                          })()}
-                        </strong>
-                      </td>
-                      <td>{order.customer}</td>
-                      <td style={{ fontWeight: '500', color: '#1e293b' }}>
-                        {order.product_names || 'Sản phẩm điện thoại'}
-                      </td>
-                      <td>{order.phone || 'N/A'}</td>
-                      <td>
-                        {Number(order.totalAmount || order.totalPrice || order.total || 0).toLocaleString('vi-VN')}đ
-                      </td>
-                      <td>
-                        <span className={`status-tag ${order.status === 'Đã giao' ? 'delivered' : 'pending'}`}>
-                          {order.status}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="action-buttons">
-                          {order.status !== 'Đã giao' && (
-                            <button
-                              className="action-btn btn-success"
-                              onClick={() => handleStatusChange(order.id, 'Đã giao')}
-                            >
-                              Xác nhận giao
-                            </button>
-                          )}
-                          <button
-                            className="action-btn btn-danger"
-                            onClick={() => handleDeleteOrder(order.id)}
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '12px',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                }}
+              >
+                
+
+                {orderStatusFilter === 'Tất cả' && (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                      gap: '16px',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    {/* Thẻ 1: Đơn hôm nay */}
+                    <div
+                      style={{
+                        background: '#ffffff',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        padding: '16px 20px',
+                      }}
+                    >
+                      <div style={{ fontSize: '18px', color: '#2563eb', marginBottom: '6px' }}>📅</div>
+                      <div style={{ fontSize: '13.5px', color: '#64748b', marginBottom: '6px' }}>Đơn hôm nay</div>
+                      <div style={{ fontSize: '26px', fontWeight: 700, color: '#2563eb' }}>
+                        {String(todayOrdersCount).padStart(2, '0')}
+                      </div>
+                    </div>
+
+              {/* Đơn theo tháng */}
+                <div
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    padding: '16px 20px',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '6px' }}>
+                    <span style={{ fontSize: '18px', color: '#16a34a' }}>🗓️</span>
+                    <div style={{ display: 'flex', gap: '4px' }}>
+                      <select
+                        value={selMonth}
+                        onChange={(e) => {
+                          const newMonth = String(e.target.value).padStart(2, '0');
+                          setSelectedOrderMonth(`${selYear}-${newMonth}`);
+                        }}
+                        style={{
+                          fontSize: '12px',
+                          padding: '3px 6px',
+                          borderRadius: '6px',
+                          border: '1px solid #cbd5e1',
+                          color: '#334155',
+                          backgroundColor: '#fff',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                          <option key={m} value={m}>
+                            Tháng {m}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        value={selYear}
+                        onChange={(e) => {
+                          const newYear = e.target.value;
+                          const curM = String(selMonth).padStart(2, '0');
+                          setSelectedOrderMonth(`${newYear}-${curM}`);
+                        }}
+                        style={{
+                          fontSize: '12px',
+                          padding: '3px 6px',
+                          borderRadius: '6px',
+                          border: '1px solid #cbd5e1',
+                          color: '#334155',
+                          backgroundColor: '#fff',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: '13.5px', color: '#64748b', marginBottom: '6px' }}>
+                    {selectedOrderMonth === defaultMonthStr
+                      ? 'Đơn tháng này'
+                      : `Đơn tháng ${selMonth}/${selYear}`}
+                  </div>
+
+                  <div style={{ fontSize: '26px', fontWeight: 700, color: '#16a34a' }}>
+                    {String(monthOrdersCount).padStart(2, '0')}
+                  </div>
+                </div>
+
+                {/* Chờ xử lý */}
+                <div
+                  onClick={() => {
+                    setOrderStatusFilter('Đang xử lý');
+                    setCurrentOrderPage(1);
+                  }}
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    padding: '16px 20px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ fontSize: '18px', color: '#d97706', marginBottom: '6px' }}>🕒</div>
+                  <div style={{ fontSize: '13.5px', color: '#64748b', marginBottom: '6px' }}>Chờ xử lý</div>
+                  <div style={{ fontSize: '26px', fontWeight: 700, color: '#d97706' }}>
+                    {String(pendingOrdersCount).padStart(2, '0')}
+                  </div>
+                </div>
+              </div>
+            )}
+              </div>
+
+              <table className="employee-table">
+                <thead>
+                  <tr>
+                    <th>Mã Đơn</th>
+                    <th>Khách Hàng</th>
+                    <th>Sản phẩm</th>
+                    <th>SĐT</th>
+                    <th>Tổng Tiền</th>
+                    <th>Trạng Thái</th>
+                    <th>Thao Tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedOrders.length > 0 ? (
+                    paginatedOrders.map((order) => (
+                      <tr key={order.id}>
+                        <td>
+                          <strong>
+                            {(() => {
+                              const rawId = order.id || order.order_code || 1;
+                              return `DH${String(rawId).padStart(5, '0')}`;
+                            })()}
+                          </strong>
+                        </td>
+                        <td>{order.customer}</td>
+                        <td style={{ fontWeight: '500', color: '#1e293b' }}>
+                          {order.product_names || 'Sản phẩm điện thoại'}
+                        </td>
+                        <td>{order.phone || 'N/A'}</td>
+                        <td>
+                          {Number(order.totalAmount || order.totalPrice || order.total || 0).toLocaleString('vi-VN')}đ
+                        </td>
+                        <td>
+                          <span
+                            className={`status-tag ${
+                              order.status === 'Đã giao'
+                                ? 'delivered'
+                                : order.status === 'Đã hủy'
+                                ? 'cancelled'
+                                : 'pending'
+                            }`}
                           >
-                            Xóa
-                          </button>
-                        </div>
+                            {order.status}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="action-buttons">
+                            {order.status !== 'Đã giao' && order.status !== 'Đã hủy' && (
+                              <button
+                                className="action-btn btn-success"
+                                onClick={() => handleStatusChange(order.id, 'Đã giao')}
+                              >
+                                Xác nhận giao
+                              </button>
+                            )}
+                            <button
+                              className="action-btn btn-danger"
+                              onClick={() => handleDeleteOrder(order.id)}
+                            >
+                              Xóa
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
+                        Không có đơn hàng nào trong mục "{orderStatusFilter}".
                       </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="6" style={{ textAlign: 'center', color: '#64748b' }}>Chưa có đơn hàng nào.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                  )}
+                </tbody>
+              </table>
+
+              {filteredOrders.length > ORDERS_PER_PAGE && (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginTop: '12px',
+                    fontSize: '13px',
+                    color: '#475569',
+                  }}
+                >
+                  <span>
+                    Hiển thị <strong>{paginatedOrders.length}</strong> / <strong>{filteredOrders.length}</strong> đơn
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button
+                      type="button"
+                      disabled={currentOrderPage === 1}
+                      onClick={() => setCurrentOrderPage((p) => Math.max(1, p - 1))}
+                      style={{
+                        padding: '5px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #cbd5e1',
+                        background: currentOrderPage === 1 ? '#f1f5f9' : '#ffffff',
+                        cursor: currentOrderPage === 1 ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      ← Trước
+                    </button>
+                    <span>
+                      Trang <strong>{currentOrderPage}</strong> / {totalOrderPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={currentOrderPage === totalOrderPages}
+                      onClick={() => setCurrentOrderPage((p) => Math.min(totalOrderPages, p + 1))}
+                      style={{
+                        padding: '5px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #cbd5e1',
+                        background: currentOrderPage === totalOrderPages ? '#f1f5f9' : '#ffffff',
+                        cursor: currentOrderPage === totalOrderPages ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      Sau →
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
            {/* 2. QUẢN LÝ SẢN PHẨM */}
           {activeTab === 'products' && (

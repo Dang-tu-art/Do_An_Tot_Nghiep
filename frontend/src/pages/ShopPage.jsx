@@ -943,6 +943,215 @@ useEffect(() => {
           </div>
         </div>
       )}
+      {/* HỘP GIỎ HÀNG THẢ XUỐNG GÓC PHẢI */}
+      {isCartOpen && (
+        <div
+          className="cart-dropdown"
+          style={{
+            position: 'fixed',
+            top: '68px',
+            right: '24px',
+            width: '340px',
+            maxWidth: 'calc(100vw - 32px)',
+            backgroundColor: '#ffffff',
+            borderRadius: '14px',
+            boxShadow: '0 12px 32px rgba(15, 23, 42, 0.18)',
+            border: '1px solid #e2e8f0',
+            padding: '16px',
+            zIndex: 1200,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              paddingBottom: '10px',
+              borderBottom: '1px solid #f1f5f9',
+            }}
+          >
+            <strong style={{ fontSize: '15px', color: '#1e293b' }}>
+              🛒 Giỏ hàng của bạn ({totalCartCount})
+            </strong>
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(false)}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                color: '#94a3b8',
+                fontSize: '18px',
+                cursor: 'pointer',
+                lineHeight: 1,
+              }}
+              aria-label="Đóng giỏ hàng"
+            >
+              ×
+            </button>
+          </div>
+
+          <div
+            style={{
+              maxHeight: '280px',
+              overflowY: 'auto',
+              padding: '12px 0',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}
+          >
+            {cart.length === 0 ? (
+              <p style={{ margin: '16px 0', textAlign: 'center', color: '#64748b', fontSize: '14px' }}>
+                Giỏ hàng đang trống.
+              </p>
+            ) : (
+              cart.map((item) => {
+                const rawItemPrice = item.price ?? item.rawPrice ?? 0;
+                const numericPrice =
+                  typeof rawItemPrice === 'number'
+                    ? rawItemPrice
+                    : Number(String(rawItemPrice).replace(/[^0-9]/g, '')) || 0;
+                const qty = Number(item.quantity) || 1;
+
+                return (
+                  <div
+                    key={`${item.id}-${item.color || 'default'}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                    }}
+                  >
+                    <img
+                      src={item.image || 'https://via.placeholder.com/48'}
+                      alt={item.name}
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        objectFit: 'cover',
+                        borderRadius: '8px',
+                        flexShrink: 0,
+                      }}
+                    />
+
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          fontSize: '13px',
+                          color: '#0f172a',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {item.name}
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#94a3b8' }}>
+                        Màu: {item.color || 'Tiêu chuẩn'}
+                      </div>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#ec4899' }}>
+                        {numericPrice.toLocaleString('vi-VN')}đ
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.id, item.color || 'Tiêu chuẩn', -1)}
+                        style={{
+                          width: '22px',
+                          height: '22px',
+                          borderRadius: '6px',
+                          border: '1px solid #cbd5e1',
+                          background: '#f8fafc',
+                          cursor: 'pointer',
+                          fontWeight: 700,
+                        }}
+                      >
+                        -
+                      </button>
+                      <span style={{ fontSize: '13px', fontWeight: 600, minWidth: '14px', textAlign: 'center' }}>
+                        {qty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.id, item.color || 'Tiêu chuẩn', 1)}
+                        style={{
+                          width: '22px',
+                          height: '22px',
+                          borderRadius: '6px',
+                          border: '1px solid #cbd5e1',
+                          background: '#f8fafc',
+                          cursor: 'pointer',
+                          fontWeight: 700,
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(item.id, item.color || 'Tiêu chuẩn')}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#94a3b8',
+                        fontSize: '15px',
+                        cursor: 'pointer',
+                      }}
+                      title="Xóa"
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '12px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '12px',
+                fontSize: '14px',
+              }}
+            >
+              <span style={{ color: '#475569' }}>Tổng tiền:</span>
+              <strong style={{ color: '#ec4899', fontSize: '15px' }}>
+                {(Number(totalPrice) || 0).toLocaleString('vi-VN')}đ
+              </strong>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleOpenCheckout}
+              disabled={cart.length === 0}
+              style={{
+                width: '100%',
+                padding: '10px 14px',
+                borderRadius: '10px',
+                border: 'none',
+                background:
+                  cart.length === 0
+                    ? '#cbd5e1'
+                    : 'linear-gradient(135deg, #7c3aed, #ec4899)',
+                color: '#ffffff',
+                fontWeight: 600,
+                fontSize: '14px',
+                cursor: cart.length === 0 ? 'not-allowed' : 'pointer',
+              }}
+            >
+              Đặt hàng
+            </button>
+          </div>
+        </div>
+      )}
       <div className="shop-page">
         <Footer />
       </div>
