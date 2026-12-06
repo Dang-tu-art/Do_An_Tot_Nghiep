@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './EmployeePage.css';
-
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const EmployeePage = () => {
   const [activeTab, setActiveTab] = useState('orders');
   // State quản lý việc đóng/mở Modal đăng xuất
@@ -20,7 +20,7 @@ const EmployeePage = () => {
   const loadDashboardData = async () => {
     try {
       // Tải danh sách tồn kho sản phẩm
-      const resProducts = await fetch('http://localhost:5000/api/products');
+      const resProducts = await fetch(`${API_URL}/api/products`);
       const dataProducts = await resProducts.json();
       // Bọc an toàn: Kiểm tra nếu đúng là mảng thì mới lưu vào state
       if (Array.isArray(dataProducts)) {
@@ -30,7 +30,7 @@ const EmployeePage = () => {
         setProducts([]);
       }
       // Tải danh sách đơn hàng
-      const resOrders = await fetch('http://localhost:5000/api/orders');
+      const resOrders = await fetch(`${API_URL}/api/orders`);
       const dataOrders = await resOrders.json();
       // Bọc an toàn: Kiểm tra nếu đúng là mảng thì mới lưu vào state
       if (Array.isArray(dataOrders)) {
@@ -82,7 +82,7 @@ const EmployeePage = () => {
   const handleStatusChange = async (orderId, newStatus) => {
     if (!Array.isArray(orders)) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/orders/${orderId}/status`, {
+      const res = await fetch(`${API_URL}/api/orders/${orderId}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -121,7 +121,7 @@ const EmployeePage = () => {
   const handleDeleteOrder = async (orderId) => {
     if (window.confirm(`Bạn có chắc muốn xóa vĩnh viễn đơn hàng ${orderId} khỏi CSDL?`)) {
       try {
-        const res = await fetch(`http://localhost:5000/api/orders/${orderId}`, {
+        const res = await fetch(`${API_URL}/api/orders/${orderId}`, {
           method: 'DELETE'
         });
         if (res.ok) {
@@ -303,7 +303,7 @@ const EmployeePage = () => {
                       const imgSrc = prod.image
                         ? prod.image.startsWith('http') || prod.image.startsWith('data:')
                           ? prod.image
-                          : `http://localhost:5000${prod.image.startsWith('/') ? '' : '/'}${prod.image}`
+                          : `${API_URL}${prod.image.startsWith('/') ? '' : '/'}${prod.image}`
                         : '';
 
                       return (

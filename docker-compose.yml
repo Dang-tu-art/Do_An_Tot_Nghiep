@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./Backend
+    container_name: phone-store-backend
+    restart: always
+    ports:
+      - "5000:5000" # Sửa số 5000 thành cổng thật trong file .env của bạn
+    env_file:
+      - ./Backend/.env
+
+  frontend:
+    build: ./frontend
+    container_name: phone-store-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend

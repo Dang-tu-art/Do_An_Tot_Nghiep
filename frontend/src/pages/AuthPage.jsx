@@ -5,7 +5,7 @@ import { User, Lock, Mail, Phone, LogIn, UserPlus, ArrowRight, X } from 'lucide-
 import './AuthPage.css';
 import authBg from '../assets/auth-bg.jpg';
 import logo from '../assets/logo.png';
-
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({
@@ -47,7 +47,7 @@ export default function AuthPage() {
     const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
 
     try {
-      const res = await axios.post(`http://localhost:5000${endpoint}`, formData);
+      const res = await axios.post(`${API_URL}${endpoint}`, formData);
 
       if (isLogin) {
         const userObj = res.data.user;
@@ -95,7 +95,7 @@ export default function AuthPage() {
 
     setIsForgotLoading(true);
     try {
-      const res = await axios.post('http://localhost:5000/api/auth/forgot-password', {
+      const res = await axios.post(`${API_URL}/api/auth/forgot-password`, {
         username: forgotData.username,
         email: forgotData.email,
         newPassword: forgotData.newPassword

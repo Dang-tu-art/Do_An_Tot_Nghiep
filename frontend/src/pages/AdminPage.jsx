@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import './AdminPage.css';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const AdminPage = () => {
   // Đặt mặc định mở tab Thống kê tổng quan khi mới vào
@@ -132,7 +133,7 @@ const handleOpenEditEmployee = (emp) => {
 const handleUpdateEmployee = async (e) => {
   e.preventDefault();
   try {
-    const response = await fetch(`http://localhost:5000/api/employees/${editingEmployee.id}`, {
+    const response = await fetch(`${API_URL}/api/employees/${editingEmployee.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(employeeFormData),
@@ -155,18 +156,18 @@ const handleUpdateEmployee = async (e) => {
   // Tải dữ liệu thực tế từ Backend
   const loadDashboardData = async () => {
     try {
-      const resProducts = await fetch('http://localhost:5000/api/products');
+      const resProducts = await fetch(`${API_URL}/api/products`);
       const dataProducts = await resProducts.json();
       setProducts(Array.isArray(dataProducts) ? dataProducts : []);
 
-      const resOrders = await fetch('http://localhost:5000/api/orders');
+      const resOrders = await fetch(`${API_URL}/api/orders`);
       const dataOrders = await resOrders.json();
       setOrders(Array.isArray(dataOrders) ? dataOrders : []);
 
-      const resEmployees = await fetch('http://localhost:5000/api/employees');
+      const resEmployees = await fetch(`${API_URL}/api/employees`);
       const dataEmployees = await resEmployees.json();
       setEmployees(Array.isArray(dataEmployees) ? dataEmployees : []);
-      const resLogs = await fetch('http://localhost:5000/api/inventory-logs');
+      const resLogs = await fetch(`${API_URL}/api/inventory-logs`);
       const dataLogs = await resLogs.json();
       setInventoryLogs(Array.isArray(dataLogs) ? dataLogs : []);
     } catch (err) {
@@ -293,7 +294,7 @@ const maxRevenue = useMemo(
     if (!Array.isArray(orders)) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/orders/${orderId}/status`, {
+      const res = await fetch(`${API_URL}/api/orders/${orderId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
@@ -333,7 +334,7 @@ const maxRevenue = useMemo(
   const handleDeleteOrder = async (orderId) => {
     if (window.confirm(`Bạn có chắc muốn xóa vĩnh viễn đơn hàng ${orderId} khỏi CSDL?`)) {
       try {
-        const res = await fetch(`http://localhost:5000/api/orders/${orderId}`, {
+        const res = await fetch(`${API_URL}/api/orders/${orderId}`, {
           method: 'DELETE'
         });
 
@@ -417,8 +418,8 @@ const handleImageChange = (e) => {
   };
 
   const url = isEditing
-    ? `http://localhost:5000/api/products/${formData.id}`
-    : 'http://localhost:5000/api/products';
+  ? `${API_URL}/api/products/${formData.id}`
+  : `${API_URL}/api/products`;
   const method = isEditing ? 'PUT' : 'POST';
 
   try {
@@ -446,7 +447,7 @@ const handleImageChange = (e) => {
   const handleDeleteProduct = async (productId, productName) => {
   if (window.confirm(`Bạn có chắc muốn xóa sản phẩm "${productName}" khỏi CSDL?`)) {
     try {
-      const res = await fetch(`http://localhost:5000/api/products/${productId}`, {
+      const res = await fetch(`${API_URL}/api/products/${productId}`, {
         method: 'DELETE'
       });
 
@@ -470,7 +471,7 @@ const handleImageChange = (e) => {
   const handleSaveEmployee = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('http://localhost:5000/api/employees', {
+      const res = await fetch(`${API_URL}/api/employees`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(employeeFormData),
@@ -493,7 +494,7 @@ const handleImageChange = (e) => {
   const handleDeleteEmployee = async (empId, empName) => {
     if (window.confirm(`Bạn có chắc muốn xóa/khóa tài khoản nhân viên "${empName}"?`)) {
       try {
-        const res = await fetch(`http://localhost:5000/api/employees/${empId}`, {
+        const res = await fetch(`${API_URL}/api/employees/${empId}`, {
           method: 'DELETE'
         });
 
@@ -1409,7 +1410,7 @@ const handleImageChange = (e) => {
                       const imgSrc = prod.image
                         ? prod.image.startsWith('http') || prod.image.startsWith('data:')
                           ? prod.image
-                          : `http://localhost:5000${prod.image.startsWith('/') ? '' : '/'}${prod.image}`
+                          : `${API_URL}${prod.image.startsWith('/') ? '' : '/'}${prod.image}`
                         : '';
 
                       return (
