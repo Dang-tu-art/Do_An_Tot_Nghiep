@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './ShopPage.css';
 import Footer from '../Component/Footer';
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://phone-store-backend-1cz5.onrender.com';
 const PRODUCTS = [
   { id: 1, name: 'Nokia 105 4G', rawPrice: 650000, price: '650.000đ', image: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcTBtN9-g0MDhfDqgv9PXu-KZAKVHJKSLv5eGe766Y86V2qP0g8T8NffCOlYgdkyonBScZiSv2nrh_yLO3QjB0kb6J7DcVnPhCII3t6E0uUcFHBdFFad9SUUee-lxKGMKUT227x_RA&usqp=CAc', category: 'Phím bấm', specs: 'Màn hình 1.8 inch, 2 SIM 4G VoLTE, Nghe đài FM không cần tai nghe, Pin 1450 mAh.',
   variants: [
