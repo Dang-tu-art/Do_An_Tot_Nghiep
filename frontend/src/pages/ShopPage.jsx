@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './ShopPage.css';
 import Footer from '../Component/Footer';
-const API_URL = import.meta.env.VITE_API_URL || 'https://phone-store-backend-lcz5.onrender.com';
+
 const PRODUCTS = [
   { id: 1, name: 'Nokia 105 4G', rawPrice: 650000, price: '650.000đ', image: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcTBtN9-g0MDhfDqgv9PXu-KZAKVHJKSLv5eGe766Y86V2qP0g8T8NffCOlYgdkyonBScZiSv2nrh_yLO3QjB0kb6J7DcVnPhCII3t6E0uUcFHBdFFad9SUUee-lxKGMKUT227x_RA&usqp=CAc', category: 'Phím bấm', specs: 'Màn hình 1.8 inch, 2 SIM 4G VoLTE, Nghe đài FM không cần tai nghe, Pin 1450 mAh.',
   variants: [
@@ -155,7 +155,7 @@ export default function ShopPage() {
   // Hàm tải danh sách đơn hàng thực tế từ Backend MySQL
   const fetchUserOrders = async () => {
     try {
-    const res = await fetch(`${API_URL}/api/orders`);
+      const res = await fetch('http://localhost:5000/api/orders');
       const data = await res.json();
       if (Array.isArray(data)) {
         const savedUser = localStorage.getItem('user');
@@ -217,7 +217,7 @@ export default function ShopPage() {
   // Lấy product_id hợp lệ (nếu chưa có thì lấy mặc định 1)
   const finalProductId = reviewProductId || 1;
   try {
-    const res = await fetch(`${API_URL}/api/reviews`, {
+    const res = await fetch('http://localhost:5000/api/reviews', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -249,7 +249,7 @@ export default function ShopPage() {
   const handleCancelOrder = async (orderId) => {
     if (window.confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${orderId}?`)) {
       try {
-      const res = await fetch(`${API_URL}/api/orders/${orderId}/cancel`, {
+        const res = await fetch(`http://localhost:5000/api/orders/${orderId}/cancel`, {
           method: 'PUT'
         });
         if (res.ok) {
@@ -322,7 +322,7 @@ useEffect(() => {
   const [products, setProducts] = useState([]);
   const fetchProducts = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/products`);
+      const res = await fetch('http://localhost:5000/api/products');
       const data = await res.json();
       setProducts([...data].reverse()); 
     } catch (err) {
@@ -441,7 +441,7 @@ useEffect(() => {
       items: formattedItems
     };
     try {
-      const response = await fetch(`${API_URL}/api/orders`, {
+      const response = await fetch('http://localhost:5000/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newOrderData)
