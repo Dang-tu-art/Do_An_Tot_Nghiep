@@ -96,3 +96,43 @@ exports.login = async (req, res) => {
     res.status(500).json({ message: 'Lỗi máy chủ khi đăng nhập!' });
   }
 };
+// ==================== XỬ LÝ QUÊN MẬT KHẨU ====================
+exports.forgotPassword = async (req, res) => {
+  const { username, email, newPassword } = req.body;
+
+  // 1. Kiểm tra thông tin bắt buộc
+  if (!username || !email || !newPassword) {
+    return res.status(400).json({ message: 'Vui lòng nhập đầy đủ tên đăng nhập, email và mật khẩu mới!' });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ message: 'Mật khẩu mới phải có ít nhất 6 ký tự!' });
+  }
+
+  try {
+    // 2. Kiểm tra khớp username và email trong database
+    const [rows] = await db.execute(
+      'SELECT id FROM users WHERE username = ? AND email = ?',
+      [username.trim(), email.trim()]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'Tên đăng nhập hoặc Email không chính xác!' });
+    }
+
+    // 3. Mã hóa mật khẩu mới với bcrypt (giống lúc đăng ký)
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    // 4. Cập nhật mật khẩu mới vào database
+    await db.execute(
+      'UPDATE users SET password = ? WHERE id = ?',
+      [hashedPassword, rows[0].id]
+    );
+
+    res.status(200).json({ message: 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.' });
+  } catch (error) {
+    console.error('Lỗi quên mật khẩu:', error);
+    res.status(500).json({ message: 'Lỗi máy chủ khi đặt lại mật khẩu!' });
+  }
+};

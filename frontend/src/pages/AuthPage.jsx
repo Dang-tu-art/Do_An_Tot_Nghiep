@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { User, Lock, Mail, Phone, LogIn, UserPlus, ArrowRight } from 'lucide-react';
+import { User, Lock, Mail, Phone, LogIn, UserPlus, ArrowRight, X } from 'lucide-react';
 import './AuthPage.css';
 import authBg from '../assets/auth-bg.jpg';
 import logo from '../assets/logo.png';
@@ -19,10 +19,25 @@ export default function AuthPage() {
   const [message, setMessage] = useState({ text: '', type: '' });
   const [isLoading, setIsLoading] = useState(false);
 
+  // State cho chức năng Quên mật khẩu
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotData, setForgotData] = useState({
+    username: '',
+    email: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+  const [forgotMessage, setForgotMessage] = useState({ text: '', type: '' });
+  const [isForgotLoading, setIsForgotLoading] = useState(false);
+
   const navigate = useNavigate();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleForgotChange = (e) => {
+    setForgotData({ ...forgotData, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
@@ -36,24 +51,21 @@ export default function AuthPage() {
 
       if (isLogin) {
         const userObj = res.data.user;
-        console.log('USER TỪ BACKEND:', userObj);
-        console.log('ROLE:', userObj?.role);
         localStorage.setItem('token', res.data.token);
         localStorage.setItem('user', JSON.stringify(userObj));
 
-        setMessage({ text: '✅ Đăng nhập thành công! Đang chuyển hướng...', type: 'success' });
-      setTimeout(() => {
-        const userRole = userObj?.role?.toUpperCase();
-        
-        if (userRole === 'ADMIN') {
-          navigate('/admin');
-        } else if (userRole === 'STAFF' || userRole === 'EMPLOYEE') {
-          navigate('/employee');
-        } else {
-          navigate('/shop');
-        }
-      }, 1200);
+        setMessage({ text: ' Đăng nhập thành công! Đang chuyển hướng...', type: 'success' });
+        setTimeout(() => {
+          const userRole = userObj?.role?.toUpperCase();
 
+          if (userRole === 'ADMIN') {
+            navigate('/admin');
+          } else if (userRole === 'STAFF' || userRole === 'EMPLOYEE') {
+            navigate('/employee');
+          } else {
+            navigate('/shop');
+          }
+        }, 1200);
       } else {
         setMessage({ text: ' Đăng ký thành công! Hãy chuyển sang Đăng nhập.', type: 'success' });
         setTimeout(() => {
@@ -63,11 +75,49 @@ export default function AuthPage() {
       }
     } catch (err) {
       setMessage({
-        text: ` ${err.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại!'}`,
+        text: `❌ ${err.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại!'}`,
         type: 'error'
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Xử lý gửi form Quên mật khẩu
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    setForgotMessage({ text: '', type: '' });
+
+    if (forgotData.newPassword !== forgotData.confirmPassword) {
+      setForgotMessage({ text: '❌ Mật khẩu xác nhận không khớp!', type: 'error' });
+      return;
+    }
+
+    setIsForgotLoading(true);
+    try {
+      const res = await axios.post('http://localhost:5000/api/auth/forgot-password', {
+        username: forgotData.username,
+        email: forgotData.email,
+        newPassword: forgotData.newPassword
+      });
+
+      setForgotMessage({
+        text: ` ${res.data.message || 'Đặt lại mật khẩu thành công!'}`,
+        type: 'success'
+      });
+
+      setTimeout(() => {
+        setShowForgotModal(false);
+        setForgotMessage({ text: '', type: '' });
+        setForgotData({ username: '', email: '', newPassword: '', confirmPassword: '' });
+      }, 1500);
+    } catch (err) {
+      setForgotMessage({
+        text: ` ${err.response?.data?.message || 'Không thể đặt lại mật khẩu!'}`,
+        type: 'error'
+      });
+    } finally {
+      setIsForgotLoading(false);
     }
   };
 
@@ -125,7 +175,7 @@ export default function AuthPage() {
                   </div>
                   <div className="input-group">
                     <Phone className="input-icon" size={20} />
-                    <input type="text" name="phone" placeholder="Số điện thoại" value={formData.phone}   onChange={handleChange} />
+                    <input type="text" name="phone" placeholder="Số điện thoại" value={formData.phone} onChange={handleChange} />
                   </div>
 
                   {/* Lựa chọn vai trò Tài khoản khi Đăng ký */}
@@ -167,7 +217,17 @@ export default function AuthPage() {
                   <label className="remember-me">
                     <input type="checkbox" /> Nhớ mật khẩu
                   </label>
-                  <a href="#" className="forgot-password">Quên mật khẩu?</a>
+                  <button
+                    type="button"
+                    className="forgot-password"
+                    onClick={() => {
+                      setForgotMessage({ text: '', type: '' });
+                      setShowForgotModal(true);
+                    }}
+                    style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                  >
+                    Quên mật khẩu?
+                  </button>
                 </div>
               )}
 
@@ -192,7 +252,6 @@ export default function AuthPage() {
                   onClick={() => {
                     setIsLogin(!isLogin);
                     setMessage({ text: '', type: '' });
-                    // Reset lại form khi chuyển tab
                     setFormData({
                       username: '',
                       password: '',
@@ -213,6 +272,117 @@ export default function AuthPage() {
         </div>
 
       </div>
+
+      {/* Modal Quên mật khẩu */}
+      {showForgotModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: '16px'
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '16px',
+              padding: '28px',
+              width: '100%',
+              maxWidth: '420px',
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25)',
+              position: 'relative'
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setShowForgotModal(false)}
+              style={{
+                position: 'absolute',
+                top: '16px',
+                right: '16px',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748b'
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            <h3 style={{ margin: '0 0 6px', fontSize: '20px', color: '#1e293b' }}>
+              Đặt Lại Mật Khẩu
+            </h3>
+            <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#64748b' }}>
+              Nhập tên đăng nhập và email đã đăng ký để tạo mật khẩu mới.
+            </p>
+
+            {forgotMessage.text && (
+              <div className={`auth-message ${forgotMessage.type}`} style={{ marginBottom: '14px' }}>
+                {forgotMessage.text}
+              </div>
+            )}
+
+            <form onSubmit={handleForgotSubmit} className="auth-form">
+              <div className="input-group">
+                <User className="input-icon" size={20} />
+                <input
+                  type="text"
+                  name="username"
+                  placeholder="Tên đăng nhập"
+                  value={forgotData.username}
+                  onChange={handleForgotChange}
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <Mail className="input-icon" size={20} />
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="Email đã đăng ký"
+                  value={forgotData.email}
+                  onChange={handleForgotChange}
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <Lock className="input-icon" size={20} />
+                <input
+                  type="password"
+                  name="newPassword"
+                  placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
+                  value={forgotData.newPassword}
+                  onChange={handleForgotChange}
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <Lock className="input-icon" size={20} />
+                <input
+                  type="password"
+                  name="confirmPassword"
+                  placeholder="Xác nhận mật khẩu mới"
+                  value={forgotData.confirmPassword}
+                  onChange={handleForgotChange}
+                  required
+                />
+              </div>
+
+              <button type="submit" className="btn-submit" disabled={isForgotLoading}>
+                {isForgotLoading ? 'Đang cập nhật...' : 'Xác Nhận Đổi Mật Khẩu'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

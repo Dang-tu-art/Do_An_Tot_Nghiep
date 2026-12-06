@@ -94,6 +94,35 @@ router.put('/products/:id', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+// 1.4 Xóa sản phẩm (Dành cho Admin)
+router.delete('/products/:id', async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    // 1. Xóa các bản ghi lịch sử kho gắn với sản phẩm trước
+    await db.query('DELETE FROM inventory_logs WHERE product_id = ?', [id]);
+
+    // 2. Xóa sản phẩm
+    const [result] = await db.query('DELETE FROM products WHERE id = ?', [id]);
+
+    if (result.affectedRows > 0) {
+      res.json({ message: 'Xóa sản phẩm thành công!' });
+    } else {
+      res.status(404).json({ message: 'Không tìm thấy sản phẩm!' });
+    }
+  } catch (error) {
+    console.error('Lỗi Backend Xóa Sản Phẩm:', error);
+
+    // Vẫn có thể vướng khóa ngoại ở bảng khác (ví dụ chi tiết đơn hàng / đánh giá)
+    if (error.code === 'ER_ROW_IS_REFERENCED_2') {
+      return res.status(400).json({
+        message: 'Không thể xóa sản phẩm vì đã có dữ liệu liên quan (đơn hàng hoặc đánh giá)!'
+      });
+    }
+
+    res.status(500).json({ message: 'Xóa sản phẩm thất bại!', error: error.message });
+  }
+});
 
 // ==========================================
 // 2. QUẢN LÝ ĐƠN HÀNG & KHO (ORDERS & INVENTORY)
@@ -294,7 +323,7 @@ router.post('/employees', async (req, res) => {
   }
 });
 
-// 3.3 Xóa / Khóa tài khoản nhân viên
+// 3.3 Xóa tài khoản nhân viên
 router.delete('/employees/:id', async (req, res) => {
   const { id } = req.params;
   try {

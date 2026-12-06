@@ -397,12 +397,21 @@ const handleImageChange = (e) => {
     reader.readAsDataURL(file);
   }
 };
-  const handleSaveProduct = async (e) => {
+ const handleSaveProduct = async (e) => {
   e.preventDefault();
+
+  const cleanPrice = Number(formData.price);
+  const cleanStock = Number(formData.stock);
+
+  if (Number.isNaN(cleanPrice) || cleanPrice < 0 || Number.isNaN(cleanStock) || cleanStock < 0) {
+    alert('Giá bán và số lượng tồn kho không được nhỏ hơn 0!');
+    return;
+  }
+
   const payload = {
     ...formData,
-    price: Number(formData.price) || 0, // Chuyển chuỗi '18900000' thành số 18900000
-    stock: Number(formData.stock) || 0,
+    price: Math.max(0, cleanPrice || 0),
+    stock: Math.max(0, cleanStock || 0),
     category: formData.category || 'Điện thoại',
     brand: formData.brand === 'Khác' ? customBrand : formData.brand
   };
@@ -419,40 +428,44 @@ const handleImageChange = (e) => {
       body: JSON.stringify(payload),
     });
 
+    const data = await res.json().catch(() => ({}));
+
     if (res.ok) {
       alert(isEditing ? 'Cập nhật thông tin thành công!' : 'Thêm sản phẩm mới thành công!');
       setShowProductForm(false);
       setCustomBrand('');
       loadDashboardData();
     } else {
-      alert('Lưu sản phẩm thất bại!');
+      alert(data.message || 'Lưu sản phẩm thất bại!');
     }
   } catch (error) {
     console.error('Lỗi khi lưu sản phẩm:', error);
+    alert('Không thể kết nối Backend!');
   }
 };
   const handleDeleteProduct = async (productId, productName) => {
-    if (window.confirm(`Bạn có chắc muốn xóa sản phẩm "${productName}" khỏi CSDL?`)) {
-      try {
-        const res = await fetch(`http://localhost:5000/api/products/${productId}`, {
-          method: 'DELETE'
-        });
+  if (window.confirm(`Bạn có chắc muốn xóa sản phẩm "${productName}" khỏi CSDL?`)) {
+    try {
+      const res = await fetch(`http://localhost:5000/api/products/${productId}`, {
+        method: 'DELETE'
+      });
 
-        if (res.ok) {
-          if (Array.isArray(products)) {
-            setProducts(products.filter((prod) => prod.id !== productId));
-          }
-          alert(`Đã xóa sản phẩm "${productName}"!`);
-        } else {
-          alert('Xóa sản phẩm thất bại!');
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok) {
+        if (Array.isArray(products)) {
+          setProducts(products.filter((prod) => prod.id !== productId));
         }
-      } catch (error) {
-        console.error('Lỗi khi xóa sản phẩm:', error);
-        alert('Không thể kết nối Backend!');
+        alert(data.message || `Đã xóa sản phẩm "${productName}"!`);
+      } else {
+        alert(data.message || 'Xóa sản phẩm thất bại!');
       }
+    } catch (error) {
+      console.error('Lỗi khi xóa sản phẩm:', error);
+      alert('Không thể kết nối Backend!');
     }
-  };
-
+  }
+};
   // --- HÀM THAO TÁC NHÂN VIÊN ---
   const handleSaveEmployee = async (e) => {
     e.preventDefault();
@@ -698,7 +711,7 @@ const handleImageChange = (e) => {
       </div>
     </div>
 
-    {/* Khối doanh thu theo ngày / tháng ngay bên dưới */}
+    {/* doanh thu theo ngày/tháng */}
     <div
       style={{
         background: '#ffffff',
@@ -890,10 +903,20 @@ const handleImageChange = (e) => {
                 <label>Giá Bán (VNĐ):</label>
                 <input
                   type="number"
+                  min={0}
+                  step="any"
                   required
                   placeholder="Ví dụ: 25990000"
                   value={formData.price}
-                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '') {
+                      setFormData({ ...formData, price: '' });
+                      return;
+                    }
+                    const num = Number(val);
+                    setFormData({ ...formData, price: Number.isNaN(num) ? 0 : Math.max(0, num) });
+                  }}
                   style={{ width: '100%', padding: '8px', marginTop: '5px' }}
                 />
               </div>
@@ -902,10 +925,23 @@ const handleImageChange = (e) => {
                 <label>Số Lượng Tồn Kho:</label>
                 <input
                   type="number"
+                  min={0}
+                  step={1}
                   required
                   placeholder="10"
                   value={formData.stock}
-                  onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '') {
+                      setFormData({ ...formData, stock: '' });
+                      return;
+                    }
+                    const parsed = parseInt(val, 10);
+                    setFormData({
+                      ...formData,
+                      stock: Number.isNaN(parsed) ? 0 : Math.max(0, parsed)
+                    });
+                  }}
                   style={{ width: '100%', padding: '8px', marginTop: '5px' }}
                 />
               </div>
@@ -1090,8 +1126,6 @@ const handleImageChange = (e) => {
                   gap: '8px',
                 }}
               >
-                
-
                 {orderStatusFilter === 'Tất cả' && (
                   <div
                     style={{
@@ -1101,7 +1135,7 @@ const handleImageChange = (e) => {
                       marginBottom: '16px',
                     }}
                   >
-                    {/* Thẻ 1: Đơn hôm nay */}
+                    {/* Đơn hôm nay */}
                     <div
                       style={{
                         background: '#ffffff',
@@ -1338,7 +1372,7 @@ const handleImageChange = (e) => {
               )}
             </div>
           )}
-           {/* 2. QUẢN LÝ SẢN PHẨM */}
+          {/* 2. QUẢN LÝ SẢN PHẨM */}
           {activeTab === 'products' && (
             <div>
               <div style={{ marginBottom: '15px' }}>
@@ -1347,10 +1381,10 @@ const handleImageChange = (e) => {
                   placeholder="Nhập tên sản phẩm cần tìm..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{ 
-                    padding: '8px 12px', 
-                    width: '300px', 
-                    borderRadius: '6px', 
+                  style={{
+                    padding: '8px 12px',
+                    width: '300px',
+                    borderRadius: '6px',
                     border: '1px solid #cbd5e1',
                     outline: 'none'
                   }}
@@ -1361,6 +1395,7 @@ const handleImageChange = (e) => {
                 <thead>
                   <tr>
                     <th>STT</th>
+                    <th>Hình Ảnh</th>
                     <th>Tên Sản Phẩm</th>
                     <th>Thương Hiệu</th>
                     <th>Giá Bán</th>
@@ -1370,36 +1405,72 @@ const handleImageChange = (e) => {
                 </thead>
                 <tbody>
                   {filteredProducts.length > 0 ? (
-                    filteredProducts.map((prod, index) => (
-                      <tr key={prod.id}>
-                        <td><strong>{index + 1}</strong></td>
-                        <td><strong>{prod.name}</strong></td>
-                        <td>{prod.brand}</td>
-                        <td>{prod.price}</td>
-                        <td>{prod.stock} cái</td>
-                        <td>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <button
-                            className="action-btn"
-                            style={{ backgroundColor: '#2563eb', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer' }}
-                            onClick={() => handleOpenEditForm(prod)}
-                          >
-                            Sửa
-                          </button>
-                        
-                          <button
-                            className="action-btn btn-danger"
-                            onClick={() => handleDeleteProduct(prod.id, prod.name)}
-                          >
-                            Xóa
-                          </button>
-                        </div>
-                      </td>
-                      </tr>
-                    ))
+                    filteredProducts.map((prod, index) => {
+                      const imgSrc = prod.image
+                        ? prod.image.startsWith('http') || prod.image.startsWith('data:')
+                          ? prod.image
+                          : `http://localhost:5000${prod.image.startsWith('/') ? '' : '/'}${prod.image}`
+                        : '';
+
+                      return (
+                        <tr key={prod.id}>
+                          <td><strong>{index + 1}</strong></td>
+                          <td>
+                            {imgSrc ? (
+                              <img
+                                src={imgSrc}
+                                alt={prod.name}
+                                style={{
+                                  width: '48px',
+                                  height: '48px',
+                                  objectFit: 'cover',
+                                  borderRadius: '8px',
+                                  border: '1px solid #e2e8f0',
+                                  display: 'block'
+                                }}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              <span style={{ fontSize: '12px', color: '#94a3b8' }}>Không có ảnh</span>
+                            )}
+                          </td>
+                          <td><strong>{prod.name}</strong></td>
+                          <td>{prod.brand}</td>
+                          <td>{prod.price}</td>
+                          <td>{prod.stock} cái</td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <button
+                                className="action-btn"
+                                style={{
+                                  backgroundColor: '#2563eb',
+                                  color: '#fff',
+                                  border: 'none',
+                                  padding: '6px 12px',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer'
+                                }}
+                                onClick={() => handleOpenEditForm(prod)}
+                              >
+                                Sửa
+                              </button>
+
+                              <button
+                                className="action-btn btn-danger"
+                                onClick={() => handleDeleteProduct(prod.id, prod.name)}
+                              >
+                                Xóa
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   ) : (
                     <tr>
-                      <td colSpan="6" style={{ textAlign: 'center', color: '#64748b' }}>
+                      <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
                         Không tìm thấy sản phẩm phù hợp.
                       </td>
                     </tr>
@@ -1408,7 +1479,6 @@ const handleImageChange = (e) => {
               </table>
             </div>
           )}
-
           {/* 4. QUẢN LÝ KHÁCH HÀNG */}
         {activeTab === 'customers' && (
               <div>

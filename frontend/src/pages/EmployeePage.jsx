@@ -143,7 +143,7 @@ const EmployeePage = () => {
   };
   // --- HÀM THAO TÁC SẢN PHẨM ---
   const handleDeleteProduct = (productId, productName) => {
-    alert(`🚫 Nhân viên không có quyền xóa sản phẩm. Vui lòng liên hệ Quản lý!`);
+    alert(` Nhân viên không có quyền xóa sản phẩm. Vui lòng liên hệ Quản lý!`);
   };
   // --- HÀM THAO TÁC KHÁCH HÀNG ---
   const handleDeleteCustomer = (customerId, customerName) => {
@@ -267,7 +267,7 @@ const EmployeePage = () => {
           )}
 
          {/* 2. QUẢN LÝ SẢN PHẨM */}
-          {activeTab === 'products' && (
+                    {activeTab === 'products' && (
             <div>
               <div style={{ marginBottom: '15px' }}>
                 <input
@@ -275,21 +275,23 @@ const EmployeePage = () => {
                   placeholder="Nhập tên sản phẩm cần tìm..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{ 
-                    padding: '8px 12px', 
-                    width: '300px', 
-                    borderRadius: '6px', 
+                  style={{
+                    padding: '8px 12px',
+                    width: '300px',
+                    borderRadius: '6px',
                     border: '1px solid #cbd5e1',
                     outline: 'none'
                   }}
                 />
               </div>
+
               <table className="employee-table">
                 <thead>
                   <tr>
                     <th>STT</th>
+                    <th>Hình Ảnh</th>
                     <th>Tên Sản Phẩm</th>
-                    <th>Danh Mục</th>
+                    <th>Thương Hiệu</th>
                     <th>Giá Bán</th>
                     <th>Tồn Kho</th>
                     <th>Thao Tác</th>
@@ -297,26 +299,72 @@ const EmployeePage = () => {
                 </thead>
                 <tbody>
                   {filteredProducts.length > 0 ? (
-                    filteredProducts.map((prod, index) => (
-                      <tr key={prod.id}>
-                        <td><strong>{index + 1}</strong></td>
-                        <td><strong>{prod.name}</strong></td>
-                        <td>{prod.category}</td>
-                        <td>{prod.price}</td>
-                        <td>{prod.stock} cái</td>
-                        <td>
-                          <button
-                            className="action-btn btn-danger"
-                            onClick={() => handleDeleteProduct(prod.id, prod.name)}
-                          >
-                            Xóa
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                    filteredProducts.map((prod, index) => {
+                      const imgSrc = prod.image
+                        ? prod.image.startsWith('http') || prod.image.startsWith('data:')
+                          ? prod.image
+                          : `http://localhost:5000${prod.image.startsWith('/') ? '' : '/'}${prod.image}`
+                        : '';
+
+                      return (
+                        <tr key={prod.id}>
+                          <td><strong>{index + 1}</strong></td>
+                          <td>
+                            {imgSrc ? (
+                              <img
+                                src={imgSrc}
+                                alt={prod.name}
+                                style={{
+                                  width: '48px',
+                                  height: '48px',
+                                  objectFit: 'cover',
+                                  borderRadius: '8px',
+                                  border: '1px solid #e2e8f0',
+                                  display: 'block'
+                                }}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              <span style={{ fontSize: '12px', color: '#94a3b8' }}>Không có ảnh</span>
+                            )}
+                          </td>
+                          <td><strong>{prod.name}</strong></td>
+                          <td>{prod.brand}</td>
+                          <td>{prod.price}</td>
+                          <td>{prod.stock} cái</td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <button
+                                className="action-btn"
+                                style={{
+                                  backgroundColor: '#2563eb',
+                                  color: '#fff',
+                                  border: 'none',
+                                  padding: '6px 12px',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer'
+                                }}
+                                onClick={() => handleOpenEditForm(prod)}
+                              >
+                                Sửa
+                              </button>
+
+                              <button
+                                className="action-btn btn-danger"
+                                onClick={() => handleDeleteProduct(prod.id, prod.name)}
+                              >
+                                Xóa
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   ) : (
                     <tr>
-                      <td colSpan="6" style={{ textAlign: 'center', color: '#64748b' }}>
+                      <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
                         Không tìm thấy sản phẩm phù hợp.
                       </td>
                     </tr>
@@ -351,7 +399,6 @@ const EmployeePage = () => {
                     <th>Số Điện Thoại</th>
                     <th>Email</th>
                     <th>Đơn Đã Đặt</th>
-                    <th>Thao Tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -363,14 +410,6 @@ const EmployeePage = () => {
                         <td>{cust.phone}</td>
                         <td>{cust.email}</td>
                         <td><span className="order-count-badge">{cust.totalOrders} đơn</span></td>
-                        <td>
-                          <button
-                            className="action-btn btn-danger"
-                            onClick={() => handleDeleteCustomer(cust.id, cust.name)}
-                          >
-                            Xóa
-                          </button>
-                        </td>
                       </tr>
                     ))
                   ) : (
