@@ -5,7 +5,7 @@ import { User, Lock, Mail, Phone, LogIn, UserPlus, ArrowRight, X } from 'lucide-
 import './AuthPage.css';
 import authBg from '../assets/auth-bg.jpg';
 import logo from '../assets/logo.png';
-const API_URL = import.meta.env.VITE_API_URL || 'https://phone-store-backend-1cz5.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://phone-store-backend-lcz5.onrender.com';
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({

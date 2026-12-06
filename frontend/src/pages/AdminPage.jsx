@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import './AdminPage.css';
-const API_URL = import.meta.env.VITE_API_URL || 'https://phone-store-backend-1cz5.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://phone-store-backend-lcz5.onrender.com';
 
 const AdminPage = () => {
   // Đặt mặc định mở tab Thống kê tổng quan khi mới vào

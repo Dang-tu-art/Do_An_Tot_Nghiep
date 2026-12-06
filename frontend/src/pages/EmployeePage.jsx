@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './EmployeePage.css';
-const API_URL = import.meta.env.VITE_API_URL || 'https://phone-store-backend-1cz5.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://phone-store-backend-lcz5.onrender.com';
 const EmployeePage = () => {
   const [activeTab, setActiveTab] = useState('orders');
   // State quản lý việc đóng/mở Modal đăng xuất
