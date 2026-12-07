@@ -757,51 +757,76 @@ useEffect(() => {
         </div>
       )}
       {/* MODAL HÓA ĐƠN */}
-      {currentInvoice && (
-        <div className="modal-overlay" onClick={() => setCurrentInvoice(null)}>
-          <div className="invoice-modal-box" onClick={(e) => e.stopPropagation()}>
-            <button className="close-btn" onClick={() => setCurrentInvoice(null)}>✕</button>
-            <div className="invoice-header">
-              <h2>HÓA ĐƠN BÁN HÀNG</h2>
-              <p className="invoice-id">Mã đơn: <strong>#{currentInvoice.id}</strong></p>
-              <p className="invoice-date">Ngày tạo: {currentInvoice.date}</p>
-            </div>
-            <div className="invoice-user-info">
-              <p><strong>Khách hàng:</strong> {currentInvoice.customer}</p>
-              <p><strong>SĐT:</strong> {currentInvoice.phone}</p>
-              <p><strong>Địa chỉ:</strong> {currentInvoice.address}</p>
-            </div>
-            <table className="invoice-table">
-              <thead>
-                <tr>
-                  <th>Sản phẩm</th>
-                  <th>Màu</th>
-                  <th>SL</th>
-                  <th>Đơn giá</th>
+{currentInvoice && (
+  <div className="modal-overlay" onClick={() => setCurrentInvoice(null)}>
+    <div className="invoice-modal-box" onClick={(e) => e.stopPropagation()}>
+      <button className="close-btn" onClick={() => setCurrentInvoice(null)}>✕</button>
+
+      <div className="invoice-header">
+        <h2>HÓA ĐƠN BÁN HÀNG</h2>
+        <p className="invoice-id">Mã đơn: <strong>#{currentInvoice.id}</strong></p>
+        <p className="invoice-date">Ngày tạo: {currentInvoice.date}</p>
+      </div>
+
+      <div className="invoice-user-info">
+        <p><strong>Khách hàng:</strong> {currentInvoice.customer}</p>
+        <p><strong>SĐT:</strong> {currentInvoice.phone}</p>
+        <p><strong>Địa chỉ:</strong> {currentInvoice.address}</p>
+      </div>
+
+      <table className="invoice-table">
+        <thead>
+          <tr>
+            <th>Sản phẩm</th>
+            <th>Màu</th>
+            <th>SL</th>
+            <th>Đơn giá</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Array.isArray(currentInvoice.items) &&
+            currentInvoice.items.map((item, idx) => {
+              const rawVal = item.rawPrice ?? item.price ?? 0;
+              const unitPrice =
+                typeof rawVal === 'number'
+                  ? rawVal
+                  : Number(String(rawVal).replace(/[^\d.-]/g, '')) || 0;
+              const qty = Number(item.quantity) || 1;
+              const lineTotal = unitPrice * qty;
+
+              return (
+                <tr key={idx}>
+                  <td>{item.name}</td>
+                  <td>{item.color || 'Tiêu chuẩn'}</td>
+                  <td>{qty}</td>
+                  <td>{lineTotal.toLocaleString('vi-VN')}đ</td>
                 </tr>
-              </thead>
-              <tbody>
-                {currentInvoice.items.map((item, idx) => (
-                  <tr key={idx}>
-                    <td>{item.name}</td>
-                    <td>{item.color}</td>
-                    <td>{item.quantity}</td>
-                    <td>{(item.rawPrice * item.quantity).toLocaleString('vi-VN')}đ</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="invoice-total">
-              <span>Tổng cộng:</span>
-              <strong>{currentInvoice.totalAmount.toLocaleString('vi-VN')}đ</strong>
-            </div>
-            <div className="invoice-actions">
-              <button className="print-btn" onClick={() => window.print()}>🖨️ In Hóa Đơn</button>
-              <button className="done-btn" onClick={() => setCurrentInvoice(null)}>Hoàn tất</button>
-            </div>
-          </div>
-        </div>
-      )}
+              );
+            })}
+        </tbody>
+      </table>
+
+      <div className="invoice-total">
+        <span>Tổng cộng:</span>
+        <strong>
+          {(() => {
+            const rawTotal = currentInvoice.totalAmount;
+            const totalVal =
+              typeof rawTotal === 'number'
+                ? rawTotal
+                : Number(String(rawTotal ?? 0).replace(/[^\d.-]/g, '')) || 0;
+            return `${totalVal.toLocaleString('vi-VN')}đ`;
+          })()}
+        </strong>
+      </div>
+
+      <div className="invoice-actions">
+        <button className="print-btn" onClick={() => window.print()}>🖨️ In Hóa Đơn</button>
+        <button className="done-btn" onClick={() => setCurrentInvoice(null)}>Hoàn tất</button>
+      </div>
+    </div>
+  </div>
+)}
       {/* 📜 MODAL LỊCH SỬ MUA HÀNG & NÚT ĐÁNH GIÁ */}
       {showOrderHistory && (
         <div className="modal-overlay" onClick={() => setShowOrderHistory(false)}>
